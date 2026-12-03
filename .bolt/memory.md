@@ -3,7 +3,7 @@
 ## Product intent & audience
 
 - Sistema interno com múltiplas abas/telas, voltado à Nexteer Automotive.
-- Funcionalidade em andamento: adição e integração de suporte a arquivos Excel.
+- Funcionalidade em andamento: adição e integração de suporte a arquivos Excel (importação XLS/XLSX).
 - Público: usuários internos da Nexteer (ferramenta corporativa).
 
 ## Brand personality & voice
@@ -26,10 +26,14 @@
 
 - Aplicar identidade Nexteer (vermelho/branco/cinza) de forma global no cabeçalho.
 - Manter leitura e contraste em ambos os temas claro e escuro.
-- Projeto compila sem erros após as alterações de cor.
+- Dependência `xlsx` atualizada de ^0.18.5 para 0.20.3 via CDN oficial do SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), como correção para CVE-2024-22363 — fixado com `--save-exact` em `package.json` e `package-lock.json` regenerado apontando à URL do CDN (pacote não publicado no npm público; não usar resolução por caminho de arquivo local).
+- Código e importações XLS/XLSX preservados; alteração limitada aos dois manifests.
+- Build Catalyst (`npm run build`) passou; 23/23 testes sem regressões. Bundle de importação Excel cresceu ~30 KB (370 KB vs 339 KB), esperado pela 0.20.3.
+- Restrições recorrentes: sem deploy, sem alterações em banco ou autenticação, sem commitar artefatos gerados (`.gitignore` cobre).
 
 ## Open questions & assumptions
 
-- Não houve teste no navegador; apenas validação por compilação.
+- Não houve teste no navegador; apenas validação por compilação e testes.
 - Códigos hex exatos das cores Nexteer ainda não definidos/documentados.
 - Comportamento do cabeçalho em resoluções menores (responsividade) não validado.
+- Ambiente não é repositório Git (sem remote/histórico); sincronização com GitHub main fica pendente de conexão do projeto.
