@@ -54,8 +54,8 @@ export const catalystApi = {
   async changePendingPlanItem(planId, itemId) {
     return apiPut(`/api/plans/${planId}/item`, { itemId })
   },
-  async rebuildSchedule(scheduleRows) {
-    return apiPost('/api/plans/rebuild', { scheduleRows })
+  async rebuildSchedule(scheduleRows, baseIds) {
+    return apiPost('/api/plans/rebuild', { scheduleRows, baseIds })
   },
   async loadCountHistory() {
     return apiGet('/api/plans/completed')

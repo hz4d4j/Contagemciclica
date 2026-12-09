@@ -87,13 +87,14 @@ router.put('/plans/:id/item', async (req, res, next) => {
 // POST /api/plans/rebuild — delete pending plans and rebuild schedule
 router.post('/plans/rebuild', async (req, res, next) => {
   try {
-    const { scheduleRows } = req.body;
+    const { scheduleRows, baseIds: requestedBaseIds = [] } = req.body;
     if (!Array.isArray(scheduleRows)) return res.status(400).json({ error: 'scheduleRows inválido.' });
+    if (!Array.isArray(requestedBaseIds)) return res.status(400).json({ error: 'baseIds inválido.' });
 
     const transaction = new sql.Transaction(await getPool());
     await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
     try {
-      const baseIds = [...new Set(scheduleRows.map(row => row.base_id))].sort();
+      const baseIds = [...new Set([...requestedBaseIds, ...scheduleRows.map(row => row.base_id)])].sort();
       for (const baseId of baseIds) {
         await query(`DELETE FROM count_plans WHERE base_id=@p0 AND status='pending'`, [baseId], transaction);
       }
@@ -108,6 +109,21 @@ router.post('/plans/rebuild', async (req, res, next) => {
         }).join(',');
         const params = chunk.flatMap(row => [row.base_id, row.item_id, row.scheduled_date]);
         await query(`INSERT INTO count_plans (base_id, item_id, scheduled_date) VALUES ${values}`, params, transaction);
+      }
+
+      if (scheduleRows.length) {
+        const dates = [...new Set(scheduleRows.map(row => row.scheduled_date))];
+        const overCapacity = await query(`
+          SELECT TOP (1) p.scheduled_date
+          FROM count_plans p
+          JOIN OPENJSON(@p0) WITH (scheduled_date date '$') d ON d.scheduled_date = p.scheduled_date
+          GROUP BY p.scheduled_date
+          HAVING COUNT(*) > 2
+        `, [JSON.stringify(dates)], transaction);
+        if (overCapacity.recordset.length) {
+          await transaction.rollback();
+          return res.status(409).json({ error: 'O limite de duas contagens por dia foi atingido. Recarregue o calendário e tente novamente.' });
+        }
       }
       await transaction.commit();
     } catch (error) {

@@ -27,6 +27,24 @@ test('rebuilds the schedule with Azure SQL history dates serialized as timestamp
   assert.deepEqual(schedule, [{ item_id: item.id, scheduled_date: '2026-12-16' }]);
 });
 
+test('shares two daily slots across bases and reserves the slot of a completed count', () => {
+  const items = [
+    { id: 'item-1', base_id: 'base-1', sku: '101', abc_class: 'A' },
+    { id: 'item-2', base_id: 'base-2', sku: '102', abc_class: 'A' },
+    { id: 'item-3', base_id: 'base-3', sku: '103', abc_class: 'B' },
+    { id: 'item-4', base_id: 'base-4', sku: '104', abc_class: 'C' },
+  ];
+  const schedule = buildSchedule({
+    items, startDate: '2026-12-10', endDate: '2026-12-14', occupied: { '2026-12-10': 1 },
+  });
+  assert.deepEqual(schedule, [
+    { item_id: 'item-1', scheduled_date: '2026-12-10' },
+    { item_id: 'item-2', scheduled_date: '2026-12-11' },
+    { item_id: 'item-3', scheduled_date: '2026-12-11' },
+    { item_id: 'item-4', scheduled_date: '2026-12-14' },
+  ]);
+});
+
 describe('History rows equivalence', () => {
   test('builds rows from imported + completed with source markers', () => {
     const imported = [{

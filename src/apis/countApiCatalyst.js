@@ -25,20 +25,34 @@ export async function listPlansOnDate(date) {
 }
 
 export async function rebuildSchedule() {
-  const bases = await catalystApi.listBases()
-  const costs = await loadItemCosts()
+  const [bases, costs, lastHistoryDateByPn, completed] = await Promise.all([
+    catalystApi.listBases(),
+    loadItemCosts(),
+    loadLastHistoryCountDates(),
+    catalystApi.loadCountHistory(),
+  ])
   const abcByPn = new Map(costs.map((cost) => [cost.pn, cost.abc]))
-  const lastHistoryDateByPn = await loadLastHistoryCountDates()
-  const allScheduleRows = []
-  for (const base of bases) {
+  const itemsByBase = await Promise.all(bases.map(async (base) => {
     const items = await catalystApi.listBaseItems(base.id)
-    const scheduleItems = items.map((item) => scheduleInputFor(item, abcByPn, lastHistoryDateByPn))
-    const schedule = buildSchedule({ items: scheduleItems, startDate: todayIso(), endDate: addMonths(todayIso(), 6), occupied: {} })
-    for (const entry of schedule) {
-      allScheduleRows.push({ base_id: base.id, item_id: entry.item_id, scheduled_date: entry.scheduled_date })
-    }
+    return items.map((item) => ({
+      ...scheduleInputFor(item, abcByPn, lastHistoryDateByPn),
+      base_id: base.id,
+    }))
+  }))
+  const items = itemsByBase.flat()
+  const baseByItem = new Map(items.map((item) => [item.id, item.base_id]))
+  const occupied = {}
+  const seenPlans = new Set()
+  for (const plan of completed) {
+    if (seenPlans.has(plan.id)) continue
+    seenPlans.add(plan.id)
+    const day = plan.scheduled_date.slice(0, 10)
+    occupied[day] = (occupied[day] ?? 0) + 1
   }
-  const result = await catalystApi.rebuildSchedule(allScheduleRows)
+  const startDate = todayIso()
+  const schedule = buildSchedule({ items, startDate, endDate: addMonths(startDate, 6), occupied })
+  const rows = schedule.map((entry) => ({ ...entry, base_id: baseByItem.get(entry.item_id) }))
+  const result = await catalystApi.rebuildSchedule(rows, bases.map((base) => base.id))
   return result.scheduled
 }
 
