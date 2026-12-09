@@ -2,38 +2,34 @@
 
 ## Product intent & audience
 
-- Sistema interno com múltiplas abas/telas, voltado à Nexteer Automotive.
-- Funcionalidade em andamento: adição e integração de suporte a arquivos Excel (importação XLS/XLSX).
+- Sistema interno multi-abas para a Nexteer Automotive: gestão de inventário/contagem cíclica em CD.
+- Abas principais incluem Custos, Painel de Contagem Cíclica, Calendário de Contagens e visão do operador.
+- Suporte a arquivos Excel (XLS/XLSX) para importação de catálogos (PN, descrição, fornecedor, classe ABC, custo em USD) já integrado; abas leem de fonte de dados única.
 - Público: usuários internos da Nexteer (ferramenta corporativa).
 
 ## Brand personality & voice
 
-- Marca: Nexteer Automotive.
-- Identidade visual orientada pelas cores institucionais: vermelho, branco e cinza.
-- Comunicação direta e funcional, em português.
+- Marca: Nexteer Automotive; comunicação direta e funcional, em português.
 
 ## Visual design & UX direction
 
-- Cabeçalho de todas as abas usa vermelho Nexteer com leve degradê.
-- Textos e links do cabeçalho em branco.
-- Faixa cinza na borda inferior do cabeçalho.
-- Item de menu ativo recebe linha branca embaixo.
-- Botão de alternância de tema: borda branca, cores invertidas no hover.
-- Deve funcionar corretamente em temas claro e escuro (leitura e contraste preservados).
-- Framework: DEFAULT_TO_DEV.
+- Cabeçalho global vermelho Nexteer com leve degradê, textos/links em branco, faixa cinza na borda inferior, linha branca sob item de menu ativo.
+- Botão de tema com borda branca e cores invertidas no hover; leitura/contraste garantidos em tema claro e escuro.
 
 ## Decisions, constraints & rationale
 
-- Aplicar identidade Nexteer (vermelho/branco/cinza) de forma global no cabeçalho.
-- Manter leitura e contraste em ambos os temas claro e escuro.
-- Dependência `xlsx` atualizada de ^0.18.5 para 0.20.3 via CDN oficial do SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), como correção para CVE-2024-22363 — fixado com `--save-exact` em `package.json` e `package-lock.json` regenerado apontando à URL do CDN (pacote não publicado no npm público; não usar resolução por caminho de arquivo local).
-- Código e importações XLS/XLSX preservados; alteração limitada aos dois manifests.
-- Build Catalyst (`npm run build`) passou; 23/23 testes sem regressões. Bundle de importação Excel cresceu ~30 KB (370 KB vs 339 KB), esperado pela 0.20.3.
-- Restrições recorrentes: sem deploy, sem alterações em banco ou autenticação, sem commitar artefatos gerados (`.gitignore` cobre).
+- Identidade Nexteer (vermelho/branco/cinza) aplicada globalmente no cabeçalho.
+- Dependência `xlsx` fixada em 0.20.3 via CDN oficial do SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) com `--save-exact` (correção CVE-2024-22363; pacote não está no npm público, não usar caminho de arquivo local). `package-lock.json` regenerado; alteração limitada aos manifests.
+- Build Catalyst (`npm run build`) passou; 23/23 testes sem regressões; bundle de importação Excel ~+30 KB (esperado).
+- Regras de contagem cíclica consolidadas: frequência ABC (A = 7 dias, B = 14, C = 30), 2 contagens por dia útil (sem sábados/dommingos/feriados nacionais), prioridade de preenchimento por classe (A primeiro) e PN.
+- Calendário de contagens gerado a partir da aba Custos: catálogo "ITEN JFK" com 154 itens (55 A, 44 B, 54 C, 1 sem classe); 256 contagens agendadas de 09/12/2026 a jun/2027. Capacidade diária (2) faz itens B/C acumarem menos repetições — mesmo comportamento do botão "Recalcular", que reencaixa o restante após contagens concluídas.
+- Dados de Custos, painel do operador e calendário compartilham a mesma fonte, evitando duplicação.
+- Restrições recorrentes: sem deploy, sem alterações em banco de produção ou autenticação, sem commitar artefatos gerados (`.gitignore` cobre).
 
 ## Open questions & assumptions
 
-- Não houve teste no navegador; apenas validação por compilação e testes.
-- Códigos hex exatos das cores Nexteer ainda não definidos/documentados.
 - Comportamento do cabeçalho em resoluções menores (responsividade) não validado.
-- Ambiente não é repositório Git (sem remote/histórico); sincronização com GitHub main fica pendente de conexão do projeto.
+- Códigos hex exatos das cores Nexteer não documentados.
+- Calendário validado pela geração/lógica, sem teste em navegador pelo usuário.
+- Ambiente não é repositório Git (sem remote/histórico); sincronização com GitHub pendente de conexão do projeto.
+- Presumido que feriados nacionais (BR) são a lista de referência para dias úteis; não confirmado explicitamente.
