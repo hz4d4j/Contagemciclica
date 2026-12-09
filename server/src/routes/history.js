@@ -43,20 +43,6 @@ router.post('/bulk', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// POST /api/history — add a single count manually (e.g. from charts)
-router.post('/', async (req, res, next) => {
-  try {
-    const { pn, description, date, systemMom, systemQad, countedQty, adjustment, statusNote } = req.body;
-    if (!pn || !date) return res.status(400).json({ error: 'PN e data são obrigatórios.' });
-    const varianceQad = (countedQty !== null && countedQty !== undefined && systemQad !== null && systemQad !== undefined) ? countedQty - systemQad : null;
-    const varianceJfk = (countedQty !== null && countedQty !== undefined && systemMom !== null && systemMom !== undefined) ? countedQty - systemMom : null;
-    await query(`INSERT INTO count_history (source_line, count_date, pn, description, abc, system_mom, system_qad, counted_qty, variance_qad, variance_jfk, adjustment, status_note)
-                 VALUES ((SELECT COALESCE(MAX(source_line), 0) + 1 FROM count_history), @p0, @p1, @p2, NULL, @p3, @p4, @p5, @p6, @p7, @p8, @p9)`,
-      [date, pn, description ?? '', systemMom ?? null, systemQad ?? null, countedQty ?? null, varianceQad, varianceJfk, adjustment ?? null, statusNote ?? null]);
-    res.json({ ok: true });
-  } catch (err) { next(err); }
-});
-
 // PUT /api/history/:id — edit a single history row
 router.put('/:id', async (req, res, next) => {
   try {
