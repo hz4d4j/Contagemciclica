@@ -9,17 +9,55 @@
             Verde indica sobra, vermelho indica falta.
           </p>
         </div>
-        <select
-          v-if="data.pns.length"
-          v-model="selectedPn"
-          class="form-select pn-select"
-          aria-label="Itens"
-        >
-          <option :value="ALL_ITEMS">Todos os itens</option>
-          <option v-for="entry in data.pns" :key="entry.pn" :value="entry.pn">
-            {{ entry.pn }} - {{ entry.description }}
-          </option>
-        </select>
+        <div class="pn-picker position-relative">
+          <input
+            v-model="query"
+            type="text"
+            class="form-control pn-search"
+            role="combobox"
+            aria-label="Buscar item"
+            aria-expanded="open ? 'true' : 'false'"
+            aria-autocomplete="list"
+            placeholder="Buscar PN ou descrição..."
+            autocomplete="off"
+            @focus="open = true"
+            @input="open = true"
+            @keydown.esc="closeList"
+            @blur="open = false"
+          />
+          <ul v-if="open" class="pn-options list-group position-absolute" role="listbox" aria-label="Opções de item">
+            <li>
+              <button
+                type="button"
+                class="list-group-item list-group-item-action"
+                :class="{ active: selectedPn === ALL_ITEMS }"
+                role="option"
+                :aria-selected="selectedPn === ALL_ITEMS"
+                @mousedown.prevent
+                @click="pick(ALL_ITEMS, 'Todos os itens')"
+              >
+                Todos os itens
+              </button>
+            </li>
+            <li v-for="entry in filteredPns" :key="entry.pn">
+              <button
+                type="button"
+                class="list-group-item list-group-item-action"
+                :class="{ active: entry.pn === selectedPn }"
+                role="option"
+                :aria-selected="entry.pn === selectedPn"
+                @mousedown.prevent
+                @click="pick(entry.pn, entryLabel(entry))"
+              >
+                <span class="font-monospace fw-semibold">{{ entry.pn }}</span>
+                <span class="text-body-secondary ms-2">{{ entry.description }}</span>
+              </button>
+            </li>
+            <li v-if="!filteredPns.length" class="list-group-item text-body-secondary">
+              Nenhum item encontrado para "{{ query }}".
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div v-if="!data.pns.length" class="alert alert-secondary mb-0" role="status">
@@ -49,6 +87,8 @@ const RED = '#dc3545'
 
 const canvas = ref(null)
 const selectedPn = ref('')
+const query = ref('')
+const open = ref(false)
 let chart = null
 
 const data = computed(() => varianceByPnAndMonth(props.rows))
@@ -56,6 +96,36 @@ const showAll = computed(() => selectedPn.value === ALL_ITEMS)
 const activePn = computed(
   () => data.value.pns.find((entry) => entry.pn === selectedPn.value) ?? data.value.pns[0] ?? null,
 )
+
+const filteredPns = computed(() => {
+  const term = query.value.trim().toLowerCase()
+  const list = data.value.pns
+  if (!term || query.value === display.value) return list
+  return list.filter((entry) =>
+    `${entry.pn} ${entry.description}`.toLowerCase().includes(term),
+  )
+})
+
+const display = computed(() => {
+  if (showAll.value) return 'Todos os itens'
+  if (!activePn.value) return ''
+  return entryLabel(activePn.value)
+})
+
+function entryLabel(entry) {
+  return `${entry.pn} - ${entry.description}`
+}
+
+function pick(pn, label) {
+  selectedPn.value = pn
+  query.value = label
+  open.value = false
+}
+
+function closeList() {
+  open.value = false
+  query.value = display.value
+}
 
 function formatQty(value) {
   return value.toLocaleString('pt-BR', { maximumFractionDigits: 3 })
@@ -131,6 +201,7 @@ watch(selectedPn, () => nextTick(draw))
 
 onMounted(() => {
   selectedPn.value = data.value.pns[0]?.pn ?? ''
+  query.value = display.value
   nextTick(draw)
 })
 
@@ -140,10 +211,27 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.pn-select {
-  width: auto;
-  min-width: 240px;
+.pn-picker {
+  min-width: 280px;
   max-width: 100%;
+}
+
+.pn-search {
+  min-width: 280px;
+}
+
+.pn-options {
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.pn-options .list-group-item {
+  cursor: pointer;
+  border-radius: 0;
 }
 
 .chart-box {
