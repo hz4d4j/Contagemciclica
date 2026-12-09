@@ -42,7 +42,11 @@ function compareItems(a, b) {
 }
 
 export function lastCountedOf(item, lastHistoryDateByPn) {
-  return [item.last_counted_at, lastHistoryDateByPn.get(item.sku)].filter(Boolean).sort().at(-1) ?? null
+  return [item.last_counted_at, lastHistoryDateByPn.get(item.sku)]
+    .filter(Boolean)
+    .map((date) => date.slice(0, 10))
+    .sort()
+    .at(-1) ?? null
 }
 
 export function scheduleInputFor(item, abcByPn, lastHistoryDateByPn) {

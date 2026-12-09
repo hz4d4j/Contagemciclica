@@ -12,9 +12,20 @@ import assert from 'node:assert/strict';
 
 import { buildHistoryRows } from '../../src/lib/historyRows.js';
 import { positionCheckError, positionCheckPayload } from '../../src/lib/positionCheck.js';
-import { buildSchedule, isBusinessDay, addDays, monthRange } from '../../src/lib/countSchedule.js';
+import { buildSchedule, isBusinessDay, addDays, monthRange, scheduleInputFor } from '../../src/lib/countSchedule.js';
 import { buildMonthlyFinancials } from '../../src/lib/monthlyFinancials.js';
 import { parseHistoryCsv } from '../../src/lib/historyCsv.js';
+
+test('rebuilds the schedule with Azure SQL history dates serialized as timestamps', () => {
+  const item = { id: 'item-1', sku: '12345', abc_class: 'A', last_counted_at: '2026-12-08T00:00:00.000Z' };
+  const history = new Map([['12345', '2026-12-09T00:00:00.000Z']]);
+  const schedule = buildSchedule({
+    items: [scheduleInputFor(item, new Map(), history)],
+    startDate: '2026-12-09',
+    endDate: '2026-12-18',
+  });
+  assert.deepEqual(schedule, [{ item_id: item.id, scheduled_date: '2026-12-16' }]);
+});
 
 describe('History rows equivalence', () => {
   test('builds rows from imported + completed with source markers', () => {

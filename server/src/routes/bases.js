@@ -14,7 +14,7 @@ router.get('/', async (req, res, next) => {
 // GET /api/bases/:id/items
 router.get('/:id/items', async (req, res, next) => {
   try {
-    const rows = await query(`SELECT id, sku, description, abc_class FROM count_items WHERE base_id=@p0 ORDER BY sku`,
+    const rows = await query(`SELECT id, sku, description, abc_class, last_counted_at FROM count_items WHERE base_id=@p0 ORDER BY sku`,
       [req.params.id]);
     res.json(rows.recordset);
   } catch (err) { next(err); }

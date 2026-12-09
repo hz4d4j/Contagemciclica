@@ -49,9 +49,8 @@ export function validateTableName(name) {
  * Table/column identifiers in the query string must be static literals
  * or validated via validateTableName().
  */
-export async function query(text, params = []) {
-  const p = await getPool();
-  const req = p.request();
+export async function query(text, params = [], transaction) {
+  const req = transaction ? transaction.request() : (await getPool()).request();
   if (Array.isArray(params)) {
     params.forEach((v, i) => req.input(`p${i}`, mapType(v), v));
   }

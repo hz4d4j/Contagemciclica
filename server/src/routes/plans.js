@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { query, queryOne, sql } from '../db.js';
+import { getPool, query, queryOne, sql } from '../db.js';
 
 const router = Router();
 
@@ -9,7 +9,7 @@ router.get('/plans', async (req, res, next) => {
     const { date } = req.query;
     if (date) {
       const rows = await query(`
-        SELECT p.id, p.base_id, p.scheduled_date, p.status, p.completed_at, p.operator_name,
+        SELECT p.id, p.base_id, CONVERT(char(10), p.scheduled_date, 23) AS scheduled_date, p.status, p.completed_at, p.operator_name,
                i.id AS item_id, i.sku, i.description, i.abc_class, i.last_counted_at,
                r.system_qty, r.qad_qty, r.counted_qty, r.adjustment, r.observation
         FROM count_plans p
@@ -25,15 +25,14 @@ router.get('/plans', async (req, res, next) => {
     if (year && month !== undefined) {
       const m = Number(month) + 1;
       const first = `${year}-${String(m).padStart(2,'0')}-01`;
-      const last = `${year}-${String(m).padStart(2,'0')}-31`;
       const rows = await query(`
-        SELECT p.id, p.scheduled_date, p.status,
+        SELECT p.id, CONVERT(char(10), p.scheduled_date, 23) AS scheduled_date, p.status,
                i.id AS item_id, i.sku, i.description, i.abc_class
         FROM count_plans p
         LEFT JOIN count_items i ON p.item_id = i.id
-        WHERE p.scheduled_date >= @p0 AND p.scheduled_date <= @p1
+        WHERE p.scheduled_date >= @p0 AND p.scheduled_date <= EOMONTH(@p0)
         ORDER BY p.scheduled_date, p.id
-      `, [first, last]);
+      `, [first]);
       return res.json(rows.recordset.map(r => ({
         id: r.id, scheduled_date: r.scheduled_date, status: r.status,
         count_items: r.item_id ? { id: r.item_id, sku: r.sku, description: r.description, abc_class: r.abc_class } : null,
@@ -91,21 +90,29 @@ router.post('/plans/rebuild', async (req, res, next) => {
     const { scheduleRows } = req.body;
     if (!Array.isArray(scheduleRows)) return res.status(400).json({ error: 'scheduleRows inválido.' });
 
-    // Delete existing pending plans per base
-    const baseIds = [...new Set(scheduleRows.map(r => r.base_id))];
-    for (const baseId of baseIds) {
-      await query(`DELETE FROM count_plans WHERE base_id=@p0 AND status='pending'`, [baseId]);
-    }
+    const transaction = new sql.Transaction(await getPool());
+    await transaction.begin(sql.ISOLATION_LEVEL.SERIALIZABLE);
+    try {
+      const baseIds = [...new Set(scheduleRows.map(row => row.base_id))].sort();
+      for (const baseId of baseIds) {
+        await query(`DELETE FROM count_plans WHERE base_id=@p0 AND status='pending'`, [baseId], transaction);
+      }
 
-    // Insert new plans in chunks
-    const CHUNK = 500;
-    for (let i = 0; i < scheduleRows.length; i += CHUNK) {
-      const chunk = scheduleRows.slice(i, i + CHUNK);
-      const values = chunk.map((_, idx) =>
-        `(@p${idx*3}, @p${idx*3+1}, @p${idx*3+2})`
-      ).join(',');
-      const params = chunk.flatMap(r => [r.base_id, r.item_id, r.scheduled_date]);
-      await query(`INSERT INTO count_plans (base_id, item_id, scheduled_date, status) VALUES ${values}`, params);
+      // Keep each INSERT below the SQL Server parameter limit.
+      const chunkSize = 500;
+      for (let i = 0; i < scheduleRows.length; i += chunkSize) {
+        const chunk = scheduleRows.slice(i, i + chunkSize);
+        const values = chunk.map((_, index) => {
+          const offset = index * 3;
+          return `(@p${offset}, @p${offset + 1}, @p${offset + 2})`;
+        }).join(',');
+        const params = chunk.flatMap(row => [row.base_id, row.item_id, row.scheduled_date]);
+        await query(`INSERT INTO count_plans (base_id, item_id, scheduled_date) VALUES ${values}`, params, transaction);
+      }
+      await transaction.commit();
+    } catch (error) {
+      await transaction.rollback().catch(() => {});
+      throw error;
     }
 
     res.json({ scheduled: scheduleRows.length });
