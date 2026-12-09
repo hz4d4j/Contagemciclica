@@ -30,7 +30,7 @@
 
       <FinancialAccuracyChart v-if="financials" :financials="financials" class="mt-4" />
       <FinancialAdjustmentChart v-if="financials" :financials="financials" class="mt-4" />
-      <PnVarianceChart v-if="history.length" :rows="history" class="mt-4" />
+      <PnVarianceChart v-if="history.length" :rows="history" class="mt-4" @changed="load" />
     </template>
   </section>
 </template>

@@ -1,26 +1,31 @@
 <template>
   <div class="card shadow-sm">
     <div class="card-body">
-      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
-        <div>
-          <h2 class="h5 mb-1">Variação Física x QAD por mês</h2>
-          <p class="small text-body-secondary mb-0">
-            Soma da coluna Variação Física x QAD de cada PN por mês.
-            Verde indica sobra, vermelho indica falta.
-          </p>
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+          <div>
+            <h2 class="h5 mb-1">Variação Física x QAD por mês</h2>
+            <p class="small text-body-secondary mb-0">
+              Soma da coluna Variação Física x QAD de cada PN por mês.
+              Verde indica sobra, vermelho indica falta.
+            </p>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <select
+              v-if="data.pns.length"
+              v-model="selectedPn"
+              class="form-select pn-select"
+              aria-label="Itens"
+            >
+              <option :value="ALL_ITEMS">Todos os itens</option>
+              <option v-for="entry in data.pns" :key="entry.pn" :value="entry.pn">
+                {{ entry.pn }} - {{ entry.description }}
+              </option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" @click="adding = true">
+              Adicionar PN
+            </button>
+          </div>
         </div>
-        <select
-          v-if="data.pns.length"
-          v-model="selectedPn"
-          class="form-select pn-select"
-          aria-label="Itens"
-        >
-          <option :value="ALL_ITEMS">Todos os itens</option>
-          <option v-for="entry in data.pns" :key="entry.pn" :value="entry.pn">
-            {{ entry.pn }} - {{ entry.description }}
-          </option>
-        </select>
-      </div>
 
       <div v-if="!data.pns.length" class="alert alert-secondary mb-0" role="status">
         Nenhuma contagem com Variação Física x QAD para exibir.
@@ -30,12 +35,15 @@
       </div>
     </div>
   </div>
+
+  <PnCountAddModal v-if="adding" @close="adding = false" @saved="onAdded" />
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js'
 import { monthLabel, varianceByPnAndMonth } from '../lib/historyStats'
+import PnCountAddModal from './PnCountAddModal.vue'
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip)
 
@@ -49,6 +57,8 @@ const RED = '#dc3545'
 
 const canvas = ref(null)
 const selectedPn = ref('')
+const adding = ref(false)
+const emit = defineEmits(['changed'])
 let chart = null
 
 const data = computed(() => varianceByPnAndMonth(props.rows))
@@ -128,6 +138,11 @@ function draw() {
 }
 
 watch(selectedPn, () => nextTick(draw))
+
+async function onAdded() {
+  adding.value = false
+  emit('changed')
+}
 
 onMounted(() => {
   selectedPn.value = data.value.pns[0]?.pn ?? ''

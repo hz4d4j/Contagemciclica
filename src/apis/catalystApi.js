@@ -85,6 +85,18 @@ export const catalystApi = {
   async saveHistoryRows(rows) {
     return apiPost('/api/history/bulk', { rows })
   },
+  async addHistoryRow(row) {
+    return apiPost('/api/history', {
+      pn: row.pn,
+      description: row.description,
+      date: row.date,
+      systemMom: row.systemMom,
+      systemQad: row.systemQad,
+      countedQty: row.countedQty,
+      adjustment: row.adjustment,
+      statusNote: row.statusNote,
+    })
+  },
   async loadImportedHistory() {
     return apiGet('/api/history')
   },

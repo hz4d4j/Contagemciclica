@@ -70,6 +70,10 @@ export async function saveHistoryRows(rows) {
   return result.count
 }
 
+export async function addHistoryRow(row) {
+  return catalystApi.addHistoryRow(row)
+}
+
 export async function loadLastHistoryCountDates() {
   return catalystApi.loadLastHistoryCountDates()
 }

@@ -219,6 +219,32 @@ export async function saveHistoryRows(rows) {
   return rows.length
 }
 
+export async function addHistoryRow(row) {
+  const { data: last, error: lastError } = await supabase
+    .from('count_history')
+    .select('source_line')
+    .order('source_line', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  ensureOk(lastError)
+
+  const { error } = await supabase.from('count_history').insert({
+    source_line: (last?.source_line ?? 0) + 1,
+    count_date: row.date,
+    pn: row.pn,
+    description: row.description ?? '',
+    abc: row.abc ?? null,
+    system_mom: row.systemMom,
+    system_qad: row.systemQad,
+    counted_qty: row.countedQty,
+    variance_qad: row.countedQty === null || row.systemQad === null ? null : row.countedQty - row.systemQad,
+    variance_jfk: row.countedQty === null || row.systemMom === null ? null : row.countedQty - row.systemMom,
+    adjustment: row.adjustment ?? null,
+    status_note: row.statusNote ?? null,
+  })
+  ensureOk(error)
+}
+
 export async function loadLastHistoryCountDates() {
   const rows = await fetchAll((from, to) =>
     supabase
