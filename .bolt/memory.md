@@ -15,15 +15,15 @@
 
 - Cabeçalho global vermelho Nexteer com leve degradê, textos/links em branco, faixa cinza na borda inferior, linha branca sob item de menu ativo.
 - Botão de tema com borda branca e cores invertidas no hover; leitura/contraste garantidos em tema claro e escuro.
-- Modais/formulários seguem o mesmo padrão da aba Histórico (ex.: inclusão de PN no gráfico reutiliza os mesmos campos).
+- Modais/formulários seguem o mesmo padrão da aba Histórico.
 
 ## Decisions, constraints & rationale
 
 - Identidade Nexteer (vermelho/branco/cinza) aplicada globalmente no cabeçalho.
-- Dependência `xlsx` fixada em 0.20.3 via CDN oficial do SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) com `--save-exact` (correção CVE-2024-22363; pacote não está no npm público, não usar caminho de arquivo local). CDN falha de forma intermitente: contorno é apontar temporariamente para pacote local, instalar, restaurar referência oficial nos manifests após o build.
+- Dependência `xlsx` fixada em 0.20.3 via CDN oficial do SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) com `--save-exact` (correção CVE-2024-22363; pacote não está no npm público, não usar caminho de arquivo local). CDN falha de forma intermitente: contorno é apontar temporariamente para pacote local, instalar, restaurar referência oficial nos manifests após o build — restauração já feita.
 - Build Catalyst (`npm run build`) passou; 23/23 testes sem regressões; bundle de importação Excel ~+30 KB (esperado).
 - App roda em dois modos: Bolt/Supabase e Catalyst/REST; features são implementadas nos dois, com módulo de API fazendo o encaminhamento.
-- Gráfico "Variação Física x QAD por Mês" lê tudo do histórico; ganhou botão "Adicionar PN" com modal de inclusão (PN, descrição, data, saldos MOM/QAD, físico contado, ajuste, observação). Grava no histórico (variações recalculadas automaticamente), atualiza o gráfico na hora e mantém fonte única com a aba Histórico.
+- Gráfico "Variação Física x QAD por Mês" lê tudo do histórico. Uma tentativa de adicionar botão "Adicionar PN" ao gráfico foi desfeita a pedido do usuário — funcionalidade e código (formulário, gravação, rota no servidor) totalmente removidos; não reimplementar sem novo pedido.
 - Regras de contagem cíclica consolidadas: frequência ABC (A = 7 dias, B = 14, C = 30), 2 contagens por dia útil (sem sábados/dommingos/feriados nacionais), prioridade de preenchimento por classe (A primeiro) e PN.
 - Calendário de contagens gerado a partir da aba Custos: catálogo "ITEN JFK" com 154 itens (55 A, 44 B, 54 C, 1 sem classe); 256 contagens agendadas de 09/12/2026 a jun/2027. Capacidade diária (2) faz itens B/C acumarem menos repetições — mesmo comportamento do botão "Recalcular".
 - Dados de Custos, painel do operador, calendário e histórico compartilham a mesma fonte, evitando duplicação.
