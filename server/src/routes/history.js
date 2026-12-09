@@ -35,7 +35,7 @@ router.post('/bulk', async (req, res, next) => {
         await query(`UPDATE count_history SET count_date=@p0, pn=@p1, description=@p2, abc=@p3, system_mom=@p4, system_qad=@p5, counted_qty=@p6, variance_qad=@p7, variance_jfk=@p8, adjustment=@p9, status_note=@p10 WHERE source_line=@p11`,
           [row.countDate, row.pn, row.description, row.abc ?? null, row.systemMom, row.systemQad, row.countedQty, row.varianceQad, row.varianceJfk, row.adjustment ?? null, row.statusNote ?? null, row.sourceLine]);
       } else {
-        await query(`INSERT INTO count_history (source_line, count_date, pn, description, abc, system_mom, system_qad, counted_qty, variance_qad, variance_jfk, adjustment, status_note) VALUES (@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p9,@p10)`,
+        await query(`INSERT INTO count_history (source_line, count_date, pn, description, abc, system_mom, system_qad, counted_qty, variance_qad, variance_jfk, adjustment, status_note) VALUES (@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p9,@p10,@p11)`,
           [row.sourceLine, row.countDate, row.pn, row.description, row.abc ?? null, row.systemMom, row.systemQad, row.countedQty, row.varianceQad, row.varianceJfk, row.adjustment ?? null, row.statusNote ?? null]);
       }
     }
