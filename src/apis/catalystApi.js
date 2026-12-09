@@ -32,6 +32,12 @@ async function apiPut(path, body) {
 }
 
 export const catalystApi = {
+  boltScheduleImportAvailable() {
+    return apiGet('/api/bolt-schedule-import/available')
+  },
+  importBoltSchedule(contents) {
+    return apiPost('/api/bolt-schedule-import', { contents })
+  },
   // Plans
   async listPlansOnDate(date) {
     const rows = await apiGet(`/api/plans?date=${date}`)

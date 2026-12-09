@@ -63,19 +63,62 @@
     </div>
 
     <HistoryCsvImport />
+    <section v-if="canImportBoltSchedule" class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5">Importar programação do Bolt</h2>
+        <p>Carregue a exportação autorizada para substituir a programação pendente recalculada pela programação original.</p>
+        <label for="boltScheduleFile" class="form-label">Programação do Bolt (.json)</label>
+        <input id="boltScheduleFile" type="file" class="form-control" accept=".json,application/json"
+          :disabled="scheduleBusy" @change="scheduleFile = $event.target.files[0]" />
+        <button type="button" class="btn btn-primary mt-3" :disabled="!scheduleFile || scheduleBusy"
+          @click="saveBoltSchedule">Importar programação original</button>
+        <p v-if="scheduleResult" class="mt-3 mb-0" role="status">{{ scheduleResult }}</p>
+      </div>
+    </section>
   </section>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import HistoryCsvImport from '../components/HistoryCsvImport.vue'
 import { parseWorkbook } from '../lib/excelImport'
 import { saveImportedBases } from '../apis/countApi'
+import { isCatalystMode } from '../lib/appMode'
+import { catalystApi } from '../apis/catalystApi'
 
 const bases = ref([])
 const busy = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const canImportBoltSchedule = ref(false)
+const scheduleFile = ref(null)
+const scheduleBusy = ref(false)
+const scheduleResult = ref('')
+
+onMounted(async () => {
+  if (isCatalystMode) {
+    try {
+      canImportBoltSchedule.value = (await catalystApi.boltScheduleImportAvailable()).enabled
+    } catch {
+      canImportBoltSchedule.value = false
+    }
+  }
+})
+
+async function saveBoltSchedule() {
+  scheduleBusy.value = true
+  scheduleResult.value = ''
+  try {
+    const result = await catalystApi.importBoltSchedule(await scheduleFile.value.text())
+    scheduleResult.value = result.already_imported
+      ? 'Esta programação já foi importada.'
+      : `${result.pending} contagens pendentes e ${result.completed} concluídas importadas.`
+  } catch (error) {
+    scheduleResult.value = `Não foi possível importar a programação: ${error.message}`
+  } finally {
+    scheduleBusy.value = false
+  }
+}
 
 const importableBases = computed(() => bases.value.filter((base) => base.items.length && !base.warning))
 

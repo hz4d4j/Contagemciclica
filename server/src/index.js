@@ -11,6 +11,7 @@ import historyRouter from './routes/history.js';
 import costsRouter from './routes/costs.js';
 import positionChecksRouter from './routes/positionChecks.js';
 import migrateRouter from './routes/migrate.js';
+import importBoltScheduleRouter from './routes/importBoltSchedule.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,6 +32,7 @@ app.use('/api/history', historyRouter);
 app.use('/api/costs', costsRouter);
 app.use('/api/position-checks', positionChecksRouter);
 app.use('/api/migrate', migrateRouter);
+app.use('/api/bolt-schedule-import', importBoltScheduleRouter);
 
 // Serve frontend static files (Catalyst bundle) when present
 const publicDir = path.resolve(__dirname, '..', 'public');
